@@ -3,10 +3,10 @@ package com.Proyecto.BudgetManager.controller;
 import com.Proyecto.BudgetManager.domain.domainTransaction.ImpactoDeGasto;
 import com.Proyecto.BudgetManager.dto.TransactionRequest;
 import com.Proyecto.BudgetManager.entity.TransactionEntity;
-import com.Proyecto.BudgetManager.enums.Category;
 import com.Proyecto.BudgetManager.enums.Priority;
 import com.Proyecto.BudgetManager.enums.TransactionType;
 import com.Proyecto.BudgetManager.exception.BusinessException;
+import com.Proyecto.BudgetManager.service.CategoryService;
 import com.Proyecto.BudgetManager.service.TransactionService;
 
 import jakarta.validation.Valid;
@@ -23,9 +23,11 @@ import java.time.LocalDate;
 public class TransactionController {
 
     private final TransactionService transactionService;
+    private final CategoryService categoryService;
 
-    public TransactionController(TransactionService transactionService) {
+    public TransactionController(TransactionService transactionService, CategoryService categoryService) {
         this.transactionService = transactionService;
+        this.categoryService = categoryService;
     }
 
     @GetMapping
@@ -45,13 +47,13 @@ public class TransactionController {
     }
 
     @GetMapping("/new")
-    public String showForm(Model model) {
+    public String showForm(Authentication auth, Model model) {
         model.addAttribute("form", new TransactionRequest(
-                TransactionType.GASTO, null, Category.NECESIDADES, Priority.MEDIA, LocalDate.now(), false,
+                TransactionType.GASTO, null, "NECESIDADES", Priority.MEDIA, LocalDate.now(), false,
                 false, null, null, null
         ));
         model.addAttribute("types", TransactionType.values());
-        model.addAttribute("categories", Category.values());
+        model.addAttribute("categories", categoryService.listAvailable(auth.getName()));
         model.addAttribute("priorities", Priority.values());
         return "transactions/form";
     }
@@ -61,7 +63,7 @@ public class TransactionController {
                     BindingResult errors, Authentication auth, Model model) {
         if (errors.hasErrors()) {
             model.addAttribute("types", TransactionType.values());
-            model.addAttribute("categories", Category.values());
+            model.addAttribute("categories", categoryService.listAvailable(auth.getName()));
             model.addAttribute("priorities", Priority.values());
             return "transactions/form";
         }
@@ -86,7 +88,7 @@ public class TransactionController {
         } catch (BusinessException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("types", TransactionType.values());
-            model.addAttribute("categories", Category.values());
+            model.addAttribute("categories", categoryService.listAvailable(auth.getName()));
             model.addAttribute("priorities", Priority.values());
             return "transactions/form";
         }

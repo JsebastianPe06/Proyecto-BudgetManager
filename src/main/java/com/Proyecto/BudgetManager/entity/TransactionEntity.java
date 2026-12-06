@@ -1,7 +1,6 @@
 package com.Proyecto.BudgetManager.entity;
 
 import com.Proyecto.BudgetManager.enums.TransactionType;
-import com.Proyecto.BudgetManager.enums.Category;
 import com.Proyecto.BudgetManager.enums.Priority;
 
 import jakarta.persistence.*;
@@ -24,8 +23,7 @@ public class TransactionEntity {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
     @Column(nullable = false)
-    @Enumerated(EnumType.STRING)
-    private Category category;      // NECESIDADES | OCIO | CULTURA | EXTRAS
+    private String category;        // nombre de la categoría (tabla categories): NECESIDADES, OCIO... o una del usuario
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private Priority priority;      // ALTA | MEDIA | BAJA
@@ -63,8 +61,8 @@ public class TransactionEntity {
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
 
-    public Category getCategory() { return category; }
-    public void setCategory(Category category) { this.category = category; }
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
 
     public Priority getPriority() { return priority; }
     public void setPriority(Priority priority) { this.priority = priority; }

@@ -1,9 +1,9 @@
 package com.Proyecto.BudgetManager.dto;
 
-import com.Proyecto.BudgetManager.enums.Category;
 import com.Proyecto.BudgetManager.enums.Priority;
 import com.Proyecto.BudgetManager.enums.TransactionType;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -16,8 +16,8 @@ public record TransactionRequest(
     @NotNull(message = "El monto es obligatorio")
     @DecimalMin(value = "0.01", message = "El monto debe ser mayor a cero")
     BigDecimal amount,
-    @NotNull(message = "La categoría es obligatoria")
-    Category category,
+    @NotBlank(message = "La categoría es obligatoria")
+    String category,
     @NotNull(message = "La prioridad es obligatoria")
     Priority priority,
     @NotNull(message = "La fecha es obligatoria")

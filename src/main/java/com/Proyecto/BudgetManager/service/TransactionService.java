@@ -19,10 +19,13 @@ public class TransactionService {
 
     private final TransactionRepository transactions;
     private final UserRepository users;
+    private final CategoryService categories;
 
-    public TransactionService(TransactionRepository transactions, UserRepository users) {
+    public TransactionService(TransactionRepository transactions, UserRepository users,
+                              CategoryService categories) {
         this.transactions = transactions;
         this.users = users;
+        this.categories = categories;
     }
 
     /**
@@ -38,6 +41,8 @@ public class TransactionService {
             throw new BusinessException("El monto debe ser mayor que cero");
         }
         nueva.setUser(user);
+        // La categoría debe existir para este usuario (del sistema o creada por él)
+        nueva.setCategory(categories.requireAvailable(email, nueva.getCategory()));
         if (nueva.getTransactionDate() == null || nueva.getTransactionDate().isBlank()) {
             nueva.setTransactionDate(java.time.LocalDate.now().toString());
         }
