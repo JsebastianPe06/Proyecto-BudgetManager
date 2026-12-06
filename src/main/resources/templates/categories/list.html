@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categorías')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: layout('Categorías', ~{::main-content})}">
+        <main-content>
+            <div th:if="${param.ok}" class="alert alert-success alert-dismissible">Categoría creada.</div>
+            <div th:if="${param.deleted}" class="alert alert-success alert-dismissible">Categoría eliminada.</div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            <div class="grid grid-cols-2">
+                <div class="card">
+                    <div class="card-header"><h3 style="margin:0;">Nueva categoría</h3></div>
+                    <form th:action="@{/categories}" th:object="${form}" method="post">
+                        <input th:replace="~{fragments/layout :: csrf}"/>
+                        <div class="form-group">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" th:field="*{name}" class="form-control" maxlength="30"
+                                   placeholder="Ej: Transporte, Mascotas, Universidad">
+                            <span th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="form-error"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Crear categoría</button>
+                    </form>
+                    <p class="text-muted mt-4" style="font-size: 0.875rem;">
+                        Tus categorías aparecen al registrar movimientos y al definir límites del presupuesto.
+                    </p>
+                </div>
+                <div class="card" style="padding: 0;">
+                    <div class="table-wrapper" style="border: none;">
+                        <table class="table">
+                            <thead>
+                                <tr><th>Categoría</th><th>Tipo</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${categories}">
+                                    <td style="font-weight: 500;" th:text="${c.name}"></td>
+                                    <td>
+                                        <span th:if="${c.system}" class="badge badge-info">Del sistema</span>
+                                        <span th:unless="${c.system}" class="badge badge-success">Personal</span>
+                                    </td>
+                                    <td>
+                                        <form th:unless="${c.system}" th:action="@{/categories/{id}/delete(id=${c.id})}" method="post"
+                                              onsubmit="return confirm('¿Eliminar esta categoría?');">
+                                            <input th:replace="~{fragments/layout :: csrf}"/>
+                                            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main-content>
+    </div>
+</body>
+</html>
