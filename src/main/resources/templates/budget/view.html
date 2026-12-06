@@ -14,7 +14,7 @@
             <div class="flex justify-between items-center mb-4">
                 <div class="flex gap-2">
                     <a th:href="@{/budget(mes=${mes - 1 < 1 ? 12 : mes - 1}, anio=${mes - 1 < 1 ? anio - 1 : anio})}" class="btn btn-outline">&larr; Anterior</a>
-                    <span style="display: flex; align-items: center; font-weight: 600; padding: 0 1rem;" th:text="|Mes ${mes} / ${anio}|"></span>
+                    <span style="display: flex; align-items: center; font-weight: 600; padding: 0 1rem;" th:text="${{'Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'}[mes - 1]} + ' ' + ${anio}"></span>
                     <a th:href="@{/budget(mes=${mes + 1 > 12 ? 1 : mes + 1}, anio=${mes + 1 > 12 ? anio + 1 : anio})}" class="btn btn-outline">Siguiente &rarr;</a>
                 </div>
                 <a th:if="${budget != null}" th:href="@{/budget/limits(mes=${mes}, anio=${anio})}" class="btn btn-primary">+ Añadir Límite</a>
