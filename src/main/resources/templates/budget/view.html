@@ -4,53 +4,108 @@
 <body>
     <div th:replace="~{fragments/layout :: layout('Presupuesto Mensual', ~{::main-content})}">
         <main-content>
-            <div th:if="${param.ok}" class="alert alert-success">Acción realizada correctamente.</div>
+            <!-- Avisos -->
+            <div th:if="${param.ok}" class="alert alert-success alert-dismissible">Guardado correctamente.</div>
+            <div th:if="${param.updated}" class="alert alert-success alert-dismissible">Cambios guardados.</div>
+            <div th:if="${param.deleted}" class="alert alert-success alert-dismissible">Eliminado correctamente.</div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
+            <!-- Navegación entre meses -->
             <div class="flex justify-between items-center mb-4">
                 <div class="flex gap-2">
                     <a th:href="@{/budget(mes=${mes - 1 < 1 ? 12 : mes - 1}, anio=${mes - 1 < 1 ? anio - 1 : anio})}" class="btn btn-outline">&larr; Anterior</a>
-                    <span style="display: flex; align-items: center; font-weight: 600; padding: 0 1rem;" th:text="|Mes ${mes} / ${anio}|"></span>
+                    <span style="display: flex; align-items: center; font-weight: 600; padding: 0 1rem;" th:text="${{'Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'}[mes - 1]} + ' ' + ${anio}"></span>
                     <a th:href="@{/budget(mes=${mes + 1 > 12 ? 1 : mes + 1}, anio=${mes + 1 > 12 ? anio + 1 : anio})}" class="btn btn-outline">Siguiente &rarr;</a>
                 </div>
-                <a th:href="@{/budget/new}" class="btn btn-primary" th:if="${budget == null}">Crear Presupuesto</a>
-                <a th:href="@{/budget/limits}" class="btn btn-primary" th:if="${budget != null}">+ Añadir Límite</a>
+                <a th:if="${budget != null}" th:href="@{/budget/limits(mes=${mes}, anio=${anio})}" class="btn btn-primary">+ Añadir Límite</a>
             </div>
 
+            <!-- Sin presupuesto -->
             <div th:if="${budget == null}" class="card text-center" style="padding: 3rem;">
                 <h3 class="text-muted">Aún no has configurado un presupuesto para este mes.</h3>
-                <a th:href="@{/budget/new}" class="btn btn-primary mt-4">Crear Presupuesto Ahora</a>
+                <a th:href="@{/budget/new(mes=${mes}, anio=${anio})}" class="btn btn-primary mt-4">Crear Presupuesto Ahora</a>
             </div>
 
-            <div th:if="${budget != null}" class="card">
-                <div class="card-header">
-                    <h3 style="margin:0;">Presupuesto Total: <span class="text-primary" th:text="'$' + ${budget.totalAmount}"></span></h3>
+            <th:block th:if="${budget != null}">
+                <!-- Resumen general del mes -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">Presupuesto total</div>
+                        <div class="kpi-value text-primary" th:text="'$' + ${#numbers.formatDecimal(resumen.total, 1, 'POINT', 0, 'COMMA')}"></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Gastado en el mes</div>
+                        <div class="kpi-value text-danger" th:text="'$' + ${#numbers.formatDecimal(resumen.gastado, 1, 'POINT', 0, 'COMMA')}"></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Restante</div>
+                        <div class="kpi-value" th:text="'$' + ${#numbers.formatDecimal(resumen.restante, 1, 'POINT', 0, 'COMMA')}"></div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">Estado general</div>
+                        <span class="badge"
+                              th:classappend="${resumen.estado.name() == 'SEGURO' ? 'badge-success' : (resumen.estado.name() == 'EN_RIESGO' ? 'badge-warning' : 'badge-danger')}"
+                              th:text="${resumen.estado}"></span>
+                        <div class="text-muted" style="font-size: 0.75rem; margin-top: 0.5rem;"
+                             th:text="'Asignado a categorías: $' + ${#numbers.formatDecimal(resumen.asignadoEnCategorias, 1, 'POINT', 0, 'COMMA')}"></div>
+                    </div>
                 </div>
-                <div class="table-wrapper">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>Categoría</th>
-                                <th>Restante</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="entry : ${estados}">
-                                <td style="font-weight: 500;" th:text="${entry.key}"></td>
-                                <td th:text="'$' + ${entry.value.restante}"></td>
-                                <td>
-                                    <span class="badge" 
-                                        th:classappend="${entry.value.estado.toString() == 'SEGURO' ? 'badge-success' : (entry.value.estado.toString() == 'EN_RIESGO' ? 'badge-warning' : 'badge-danger')}"
-                                        th:text="${entry.value.estado}"></span>
-                                </td>
-                            </tr>
-                            <tr th:if="${estados == null or #maps.isEmpty(estados)}">
-                                <td colspan="3" class="text-center text-muted" style="padding: 2rem;">No has definido límites por categoría.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+
+                <!-- Límites por categoría -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 style="margin:0;">Límites por categoría</h3>
+                        <div class="flex gap-2">
+                            <a th:href="@{/budget/{id}/edit(id=${budget.id})}" class="btn btn-sm btn-outline">Editar total</a>
+                            <form th:action="@{/budget/{id}/delete(id=${budget.id})}" method="post" style="display:inline;"
+                                  onsubmit="return confirm('¿Eliminar el presupuesto de este mes y todos sus límites? Tus movimientos no se borran.');">
+                                <input th:replace="~{fragments/layout :: csrf}"/>
+                                <button type="submit" class="btn btn-sm btn-danger">Eliminar presupuesto</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Categoría</th>
+                                    <th>Límite</th>
+                                    <th>Gastado</th>
+                                    <th>Restante</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${filas}">
+                                    <td style="font-weight: 500;" th:text="${fila.categoria}"></td>
+                                    <td th:text="'$' + ${#numbers.formatDecimal(fila.limite, 1, 'POINT', 0, 'COMMA')}"></td>
+                                    <td th:text="'$' + ${#numbers.formatDecimal(fila.gastado, 1, 'POINT', 0, 'COMMA')}"></td>
+                                    <td th:text="'$' + ${#numbers.formatDecimal(fila.restante, 1, 'POINT', 0, 'COMMA')}"></td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${fila.estado.name() == 'SEGURO' ? 'badge-success' : (fila.estado.name() == 'EN_RIESGO' ? 'badge-warning' : 'badge-danger')}"
+                                              th:text="${fila.estado}"></span>
+                                    </td>
+                                    <td>
+                                        <div class="flex gap-2">
+                                            <a th:href="@{/budget/limits/{id}/edit(id=${fila.limitId})}" class="btn btn-sm btn-outline">Editar</a>
+                                            <form th:action="@{/budget/limits/{id}/delete(id=${fila.limitId})}" method="post" style="display:inline;"
+                                                  onsubmit="return confirm('¿Eliminar este límite?');">
+                                                <input th:replace="~{fragments/layout :: csrf}"/>
+                                                <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(filas)}">
+                                    <td colspan="6" class="text-center text-muted" style="padding: 2rem;">No has definido límites por categoría.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
+            </th:block>
         </main-content>
     </div>
 </body>

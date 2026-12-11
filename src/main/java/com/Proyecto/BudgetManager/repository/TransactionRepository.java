@@ -1,7 +1,6 @@
 package com.Proyecto.BudgetManager.repository;
 
 import com.Proyecto.BudgetManager.entity.TransactionEntity;
-import com.Proyecto.BudgetManager.enums.Category;
 import com.Proyecto.BudgetManager.enums.TransactionType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,7 +17,10 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
         String email, String from, String to);
 
     List<TransactionEntity> findByUserEmailAndCategoryOrderByTransactionDateDesc(
-        String email, Category category);
+        String email, String category);
+
+    /** Cuántos movimientos del usuario usan esa categoría (para no borrar categorías en uso). */
+    long countByUserEmailAndCategory(String email, String category);
 
     List<TransactionEntity> findByUserEmailAndTypeOrderByTransactionDateDesc(
         String email, TransactionType type);
@@ -40,7 +42,7 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
         "AND t.planned = false")
     BigDecimal sumAmountByUserAndCategoryAndDateRange(
             @Param("email") String email,
-            @Param("category") com.Proyecto.BudgetManager.enums.Category category,
+            @Param("category") String category,
             @Param("startDate") String startDate,
             @Param("endDate") String endDate);
 
