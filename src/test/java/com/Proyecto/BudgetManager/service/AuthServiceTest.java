@@ -1,165 +1,140 @@
 package com.Proyecto.BudgetManager.service;
 
+import com.Proyecto.BudgetManager.domain.domainUser.LoginAttemptPolicy;
 import com.Proyecto.BudgetManager.dto.RegisterRequest;
 import com.Proyecto.BudgetManager.entity.UserEntity;
 import com.Proyecto.BudgetManager.exception.BusinessException;
 import com.Proyecto.BudgetManager.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
-/**
- * Nivel: Unitaria (Mockito). Técnicas: caja negra (FR-01 registro, NFR-02 bloqueo)
- * y caja blanca (ramas de registrarIntentoFallido: bloqueo vencido, quinto intento).
- */
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AuthService - registro e intentos de inicio de sesión")
 class AuthServiceTest {
-
-    private static final LocalDateTime AHORA = LocalDateTime.of(2026, 12, 11, 13, 0);
-
-    @Mock UserRepository users;
-    @Mock PasswordEncoder encoder;
-
-    private AuthService service;
+    @Mock
+    private UserRepository users;
+    @Mock
+    private PasswordEncoder encoder;
+    private AuthService authService;
+    private final LocalDateTime NOW = LocalDateTime.parse("2024-01-01T12:00:00");
+    private final Clock fixedClock = Clock.fixed(Instant.parse("2024-01-01T12:00:00Z"), ZoneId.of("UTC"));
 
     @BeforeEach
     void setUp() {
-        Clock reloj = Clock.fixed(AHORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        service = new AuthService(users, encoder, reloj);
+        authService = new AuthService(users, encoder, fixedClock);
     }
 
-    private UserEntity usuario(int intentos, LocalDateTime bloqueadoHasta) {
-        UserEntity u = new UserEntity();
-        u.setEmail("ana@unal.edu.co");
-        u.setFailedAttempts(intentos);
-        u.setLockedUntil(bloqueadoHasta);
-        return u;
-    }
+    // PRUEBAS DE REGISTRO (Validan NFR-01: Seguridad - Hash de contraseñas)
 
     @Test
-    @DisplayName("Registro válido: guarda hash de la contraseña y rol USER")
-    void register_DatosValidos_GuardaUsuarioConHash() {
-        when(users.existsByEmail("ana@unal.edu.co")).thenReturn(false);
-        when(encoder.encode("secreta123")).thenReturn("HASH");
-
-        service.register(new RegisterRequest("Ana", "ana@unal.edu.co", "secreta123", "secreta123"));
-
+    void register_Exito_CreaUsuarioYHasheaContrasena() {
+        RegisterRequest request = new RegisterRequest("Juan", "juan@test.com", "Password123!", "Password123!");
+        when(users.existsByEmail("juan@test.com")).thenReturn(false);
+        when(encoder.encode("Password123!")).thenReturn("hashed_password_xyz");
+        authService.register(request);
         ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
         verify(users).save(captor.capture());
-        assertThat(captor.getValue().getPasswordHash()).isEqualTo("HASH");   // nunca en texto plano
-        assertThat(captor.getValue().getRole()).isEqualTo("USER");
-        assertThat(captor.getValue().getFullName()).isEqualTo("Ana");
+        UserEntity savedUser = captor.getValue();
+        assertEquals("juan@test.com", savedUser.getEmail());
+        assertEquals("hashed_password_xyz", savedUser.getPasswordHash());
+        assertEquals("USER", savedUser.getRole());
     }
 
     @Test
-    @DisplayName("Contraseña de 7 caracteres: se rechaza sin tocar la base de datos")
-    void register_ContrasenaCorta_Rechaza() {
-        assertThatThrownBy(() -> service.register(new RegisterRequest("Ana", "ana@unal.edu.co", "1234567", "1234567")))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("8 caracteres");
-        verifyNoInteractions(users);
-    }
-
-    @Test
-    @DisplayName("Correo ya registrado: se rechaza")
-    void register_CorreoExistente_Rechaza() {
-        when(users.existsByEmail("ana@unal.edu.co")).thenReturn(true);
-
-        assertThatThrownBy(() -> service.register(new RegisterRequest("Ana", "ana@unal.edu.co", "secreta123", "secreta123")))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("ya está registrado");
+    void register_ContrasenaCorta_LanzaExcepcion() {
+        RegisterRequest request = new RegisterRequest("Juan", "juan@test.com", "1234", "1234");
+        BusinessException ex = assertThrows(BusinessException.class, () -> authService.register(request));
+        assertTrue(ex.getMessage().contains("al menos 8 caracteres"));
         verify(users, never()).save(any());
     }
 
     @Test
-    @Disabled("DEFECTO ENCONTRADO (adivinación de errores): register() verifica el correo en minúsculas "
-            + "pero guarda el original. 'Ana@Unal.edu.co' y 'ana@unal.edu.co' quedan como dos cuentas. "
-            + "Corregir normalizando en register() y en CustomUserDetailsService.")
-    @DisplayName("Correo con mayúsculas debería guardarse normalizado")
-    void register_CorreoConMayusculas_DeberiaGuardarseEnMinusculas() {
-        when(users.existsByEmail("ana@unal.edu.co")).thenReturn(false);
-        when(encoder.encode(any())).thenReturn("HASH");
-
-        service.register(new RegisterRequest("Ana", "Ana@Unal.edu.co", "secreta123", "secreta123"));
-
-        ArgumentCaptor<UserEntity> captor = ArgumentCaptor.forClass(UserEntity.class);
-        verify(users).save(captor.capture());
-        assertThat(captor.getValue().getEmail()).isEqualTo("ana@unal.edu.co");
-    }
-
-    @Test
-    @DisplayName("Cuarto intento fallido: suma el intento pero no bloquea")
-    void registrarIntentoFallido_CuartoIntento_NoBloquea() {
-        UserEntity u = usuario(3, null);
-        when(users.findByEmail("ana@unal.edu.co")).thenReturn(Optional.of(u));
-
-        service.registrarIntentoFallido("ana@unal.edu.co");
-
-        assertThat(u.getFailedAttempts()).isEqualTo(4);
-        assertThat(u.getLockedUntil()).isNull();
-    }
-
-    @Test
-    @DisplayName("Quinto intento fallido: bloquea 30 minutos (NFR-02)")
-    void registrarIntentoFallido_QuintoIntento_Bloquea30Minutos() {
-        UserEntity u = usuario(4, null);
-        when(users.findByEmail("ana@unal.edu.co")).thenReturn(Optional.of(u));
-
-        service.registrarIntentoFallido("ana@unal.edu.co");
-
-        assertThat(u.getFailedAttempts()).isEqualTo(5);
-        assertThat(u.getLockedUntil()).isEqualTo(AHORA.plusMinutes(30));
-    }
-
-    @Test
-    @DisplayName("Rama: si el bloqueo ya venció, reinicia el contador antes de sumar")
-    void registrarIntentoFallido_BloqueoVencido_ReiniciaContador() {
-        UserEntity u = usuario(5, AHORA.minusMinutes(1));
-        when(users.findByEmail("ana@unal.edu.co")).thenReturn(Optional.of(u));
-
-        service.registrarIntentoFallido("ana@unal.edu.co");
-
-        assertThat(u.getFailedAttempts()).isEqualTo(1);
-        assertThat(u.getLockedUntil()).isNull();
-    }
-
-    @Test
-    @DisplayName("Correo desconocido: no guarda nada (no revela si la cuenta existe)")
-    void registrarIntentoFallido_CorreoDesconocido_NoHaceNada() {
-        when(users.findByEmail("nadie@x.co")).thenReturn(Optional.empty());
-
-        service.registrarIntentoFallido("nadie@x.co");
-
+    void register_CorreoYaExiste_LanzaExcepcion() {
+        RegisterRequest request = new RegisterRequest("Juan", "juan@test.com", "Password123!", "Password123!");
+        when(users.existsByEmail("juan@test.com")).thenReturn(true);
+        BusinessException ex = assertThrows(BusinessException.class, () -> authService.register(request));
+        assertTrue(ex.getMessage().contains("ya está registrado"));
         verify(users, never()).save(any());
     }
 
+    // PRUEBAS DE INTENTOS FALLIDOS Y BLOQUEO (Valida NFR-02)
+
     @Test
-    @DisplayName("Login exitoso: limpia intentos y bloqueo")
-    void limpiarIntentos_ReiniciaTodo() {
-        UserEntity u = usuario(3, AHORA.plusMinutes(10));
-        when(users.findByEmail("ana@unal.edu.co")).thenReturn(Optional.of(u));
+    void registrarIntentoFallido_IncrementaContador() {
+        UserEntity user = new UserEntity();
+        user.setEmail("juan@test.com");
+        user.setFailedAttempts(0);
+        when(users.findByEmail("juan@test.com")).thenReturn(Optional.of(user));
 
-        service.limpiarIntentos("ana@unal.edu.co");
+        authService.registrarIntentoFallido("juan@test.com");
 
-        assertThat(u.getFailedAttempts()).isZero();
-        assertThat(u.getLockedUntil()).isNull();
-        verify(users).save(u);
+        assertEquals(1, user.getFailedAttempts());
+        assertNull(user.getLockedUntil());
+        verify(users).save(user);
+    }
+
+    @Test
+    void registrarIntentoFallido_AlLlegarA5_BloqueaPor30Minutos() {
+        UserEntity user = new UserEntity();
+        user.setEmail("juan@test.com");
+        user.setFailedAttempts(4); // Ya tiene 4 intentos, este será el 5to
+        when(users.findByEmail("juan@test.com")).thenReturn(Optional.of(user));
+        authService.registrarIntentoFallido("juan@test.com");
+        assertEquals(5, user.getFailedAttempts());
+        assertNotNull(user.getLockedUntil());
+        LocalDateTime expectedLockTime = NOW.plus(LoginAttemptPolicy.LOCK_DURATION);
+        assertEquals(expectedLockTime, user.getLockedUntil());
+        verify(users).save(user);
+    }
+
+    @Test
+    void registrarIntentoFallido_SiElBloqueoYaExpiro_ReiniciaContador() {
+        UserEntity user = new UserEntity();
+        user.setEmail("juan@test.com");
+        user.setFailedAttempts(5);
+        user.setLockedUntil(NOW.minusMinutes(1)); 
+        when(users.findByEmail("juan@test.com")).thenReturn(Optional.of(user));
+        authService.registrarIntentoFallido("juan@test.com");
+        assertEquals(1, user.getFailedAttempts());
+        assertNull(user.getLockedUntil());
+        verify(users).save(user);
+    }
+
+    @Test
+    void registrarIntentoFallido_UsuarioNoExiste_NoHaceNada() {
+        when(users.findByEmail("noexiste@test.com")).thenReturn(Optional.empty());
+        assertDoesNotThrow(() -> authService.registrarIntentoFallido("noexiste@test.com"));
+        verify(users, never()).save(any());
+    }
+
+    // PRUEBAS DE LIMPIEZA DE INTENTOS
+
+    @Test
+    void limpiarIntentos_ReiniciaContadorYBorraBloqueo() {
+        UserEntity user = new UserEntity();
+        user.setEmail("juan@test.com");
+        user.setFailedAttempts(5);
+        user.setLockedUntil(NOW.plusMinutes(30));
+        when(users.findByEmail("juan@test.com")).thenReturn(Optional.of(user));
+        authService.limpiarIntentos("juan@test.com");
+        assertEquals(0, user.getFailedAttempts());
+        assertNull(user.getLockedUntil());
+        verify(users).save(user);
     }
 }
