@@ -61,7 +61,7 @@ public class SchedulerService {
                         .anyMatch(t -> t.getUser().getId().equals(original.getUser().getId()) &&
                                     t.getAmount().equals(original.getAmount()) &&
                                     t.getTransactionDate().equals(hoy.toString()) &&
-                                    t.getCategory() == original.getCategory());
+                                    java.util.Objects.equals(t.getCategory(), original.getCategory()));
                 if (!yaExiste) {
                     TransactionEntity nueva = new TransactionEntity();
                     nueva.setUser(original.getUser());

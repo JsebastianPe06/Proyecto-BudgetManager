@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Editar Presupuesto')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: layout('Editar Presupuesto', ~{::main-content})}">
+        <main-content>
+            <div class="card" style="max-width: 600px;">
+                <p class="text-muted mb-4">Presupuesto de <strong th:text="|${budget.month}/${budget.year}|"></strong></p>
+                <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+                <form th:action="@{/budget/{id}/edit(id=${budget.id})}" th:object="${form}" method="post">
+                    <input th:replace="~{fragments/layout :: csrf}"/>
+                    <div class="form-group">
+                        <label class="form-label">Monto total para el mes ($)</label>
+                        <input type="number" th:field="*{totalAmount}" class="form-control" step="0.01">
+                        <span th:if="${#fields.hasErrors('totalAmount')}" th:errors="*{totalAmount}" class="form-error"></span>
+                        <small class="text-muted">No puede ser menor que la suma de los límites por categoría.</small>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+                        <a th:href="@{/budget(mes=${budget.month}, anio=${budget.year})}" class="btn btn-outline">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </main-content>
+    </div>
+</body>
+</html>
