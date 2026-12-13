@@ -13,8 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @Service
 public class SavingsGoalService {
@@ -49,6 +53,44 @@ public class SavingsGoalService {
         return AvanceDeMeta.evaluar(goal.getTargetAmount(), goal.getCurrentAmount());
     }
 
+    public List<SavingsTransactionEntity> getHistory(String email, Long goalId) {
+        if (goalId != null) {
+            return savingsTransactions.findByUserEmailAndGoalIdOrderByDateDesc(email, goalId);
+        }
+        return savingsTransactions.findAllByUserEmailOrderByDateDesc(email);
+    }
+
+    public BigDecimal getTotalSaved(List<SavingsGoalEntity> userGoals) {
+        return userGoals.stream()
+                .map(SavingsGoalEntity::getCurrentAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getTotalTarget(List<SavingsGoalEntity> userGoals) {
+        return userGoals.stream()
+                .map(SavingsGoalEntity::getTargetAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getGlobalProgressPercentage(BigDecimal totalSaved, BigDecimal totalTarget) {
+        if (totalTarget == null || totalTarget.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return totalSaved.multiply(BigDecimal.valueOf(100))
+                .divide(totalTarget, 1, RoundingMode.HALF_UP);
+    }
+
+    public Map<String, BigDecimal> getMonthlySavingsEvolution(String email) {
+        List<SavingsTransactionEntity> all = savingsTransactions.findAllByUserEmailOrderByDateDesc(email);
+        Map<String, BigDecimal> grouped = new TreeMap<>();
+        for (SavingsTransactionEntity tx : all) {
+            String date = tx.getTransactionDate();
+            String yearMonth = (date != null && date.length() >= 7) ? date.substring(0, 7) : "Sin fecha";
+            grouped.merge(yearMonth, tx.getAmount(), BigDecimal::add);
+        }
+        return new LinkedHashMap<>(grouped);
+    }
+
     @Transactional
     public void addFunds(String email, Long goalId, BigDecimal amount) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -59,7 +101,7 @@ public class SavingsGoalService {
         if (!goal.getUser().getEmail().equals(email)) {
             throw new BusinessException("No tienes permiso para modificar esta meta");
         }
-        
+
         goal.setCurrentAmount(goal.getCurrentAmount().add(amount));
         goals.save(goal);
         registrarTransaccionDeAhorro(goal, amount);
@@ -87,7 +129,6 @@ public class SavingsGoalService {
         }
         goal.setCurrentAmount(goal.getCurrentAmount().add(montoAAbonar));
         goals.save(goal);
-        // GUARDAR HISTORIAL
         registrarTransaccionDeAhorro(goal, montoAAbonar);
     }
 
