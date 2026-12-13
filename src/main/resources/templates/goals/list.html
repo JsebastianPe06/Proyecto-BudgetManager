@@ -8,12 +8,33 @@
             <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
             <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-            <div class="flex justify-between mb-4">
-                <p class="text-muted">Gestiona tus objetivos financieros y abona a tus metas.</p>
+            <!-- KPIs Resumen de Ahorro -->
+            <div class="kpi-grid mb-4">
+                <div class="kpi-card" style="border-left: 4px solid #8e44ad;">
+                    <div class="kpi-label">Total Ahorrado</div>
+                    <div class="kpi-value" style="color: #8e44ad;" th:text="'$' + ${totalSaved}"></div>
+                </div>
+                <div class="kpi-card" style="border-left: 4px solid var(--color-info);">
+                    <div class="kpi-label">Objetivo Total</div>
+                    <div class="kpi-value" style="color: var(--color-info);" th:text="'$' + ${totalTarget}"></div>
+                </div>
+                <div class="kpi-card" style="border-left: 4px solid var(--color-success);">
+                    <div class="kpi-label">Cumplimiento Global</div>
+                    <div class="kpi-value text-success" th:text="${globalPercentage} + '%'"></div>
+                </div>
+                <div class="kpi-card" style="border-left: 4px solid var(--color-primary);">
+                    <div class="kpi-label">Abonos Registrados</div>
+                    <div class="kpi-value text-primary" th:text="${#lists.size(history)}"></div>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-muted" style="margin: 0;">Gestiona tus objetivos financieros y abona a tus metas.</p>
                 <a th:href="@{/goals/new}" class="btn btn-primary">+ Crear Nueva Meta</a>
             </div>
 
-            <div class="card" style="padding: 0;">
+            <!-- Tabla de Metas Activas -->
+            <div class="card mb-4" style="padding: 0;">
                 <div class="table-wrapper" style="border: none;">
                     <table class="table">
                         <thead>
@@ -31,18 +52,18 @@
                                 <td>
                                     <div style="font-size: 0.75rem; margin-bottom: 0.25rem;" th:text="'$' + ${goal.currentAmount} + ' / $' + ${goal.targetAmount}"></div>
                                     <div class="progress" style="margin-top: 0;">
-                                        <div class="progress-bar primary" 
+                                        <div class="progress-bar primary"
                                              th:style="|width: ${(goal.currentAmount.doubleValue() / goal.targetAmount.doubleValue()) * 100 > 100 ? 100 : (goal.currentAmount.doubleValue() / goal.targetAmount.doubleValue()) * 100}%;|">
                                         </div>
                                     </div>
                                 </td>
-                                <td class="text-danger" th:text="'$' + (${goal.targetAmount} - ${goal.currentAmount})"></td>
-                                <td th:text="${goal.deadline != null ? goal.deadline : 'Sin límite'}"></td>
+                                <td class="text-danger" th:text="'$' + (${goal.targetAmount.subtract(goal.currentAmount).compareTo(T(java.math.BigDecimal).ZERO) < 0 ? 0 : goal.targetAmount.subtract(goal.currentAmount)})"></td>
+                                <td th:text="${goal.deadline != null && !goal.deadline.isEmpty() ? goal.deadline : 'Sin límite'}"></td>
                                 <td>
                                     <form th:action="@{/goals/add-funds}" method="post" class="flex gap-2">
                                         <input th:replace="~{fragments/layout :: csrf}"/>
                                         <input type="hidden" name="goalId" th:value="${goal.id}"/>
-                                        <input type="number" name="amount" step="0.01" placeholder="$" required class="form-control" style="width: 100px; padding: 0.25rem;">
+                                        <input type="number" name="amount" step="0.01" min="0.01" placeholder="$" required class="form-control" style="width: 100px; padding: 0.25rem;">
                                         <button type="submit" class="btn btn-sm btn-primary">Abonar</button>
                                     </form>
                                 </td>
@@ -54,6 +75,137 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Sección V2: Gráficas de Ahorro -->
+            <div class="grid grid-cols-2 mb-4" th:if="${!#lists.isEmpty(goals)}">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 style="margin: 0;">Progreso por Meta (Ahorrado vs. Objetivo)</h3>
+                    </div>
+                    <div style="position: relative; height: 260px;">
+                        <canvas id="goalsComparisonChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 style="margin: 0;">Evolución Histórica de Ahorro Mensual</h3>
+                    </div>
+                    <div style="position: relative; height: 260px;">
+                        <canvas id="monthlySavingsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección V2: Reporte Histórico de Abonos -->
+            <div class="card" style="padding: 0;">
+                <div class="flex justify-between items-center" style="padding: 1.5rem; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h3 style="margin: 0;">Reporte Histórico de Abonos</h3>
+                        <p class="text-muted" style="margin: 0.25rem 0 0 0; font-size: 0.85rem;">Detalle cronológico de aportes realizados a tus metas.</p>
+                    </div>
+                    <div class="flex gap-2 items-center">
+                        <form th:action="@{/goals}" method="get" class="flex gap-2 items-center">
+                            <select name="goalId" class="form-control" style="padding: 0.35rem 0.75rem;" onchange="this.form.submit()">
+                                <option value="">Todas las metas</option>
+                                <option th:each="g : ${goals}"
+                                        th:value="${g.id}"
+                                        th:text="${g.name}"
+                                        th:selected="${selectedGoalId != null && selectedGoalId == g.id}">
+                                </option>
+                            </select>
+                        </form>
+                        <a th:href="@{/goals/export-csv(goalId=${selectedGoalId})}" class="btn btn-sm btn-outline">Exportar CSV</a>
+                    </div>
+                </div>
+
+                <div class="table-wrapper" style="border: none;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Fecha del Abono</th>
+                                <th>Meta Destino</th>
+                                <th class="text-right">Monto Abonado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="tx : ${history}">
+                                <td th:text="${tx.transactionDate}"></td>
+                                <td style="font-weight: 500;" th:text="${tx.goal.name}"></td>
+                                <td class="text-right text-success" style="font-weight: 600;" th:text="'+$' + ${tx.amount}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(history)}">
+                                <td colspan="3" class="text-center text-muted" style="padding: 2rem;">Aún no hay abonos registrados en el historial.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Chart.js CDN + Renderizado de Gráficas -->
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script th:inline="javascript">
+                const goalNames = /*[[${goalNames}]]*/ [];
+                const goalCurrent = /*[[${goalCurrentAmounts}]]*/ [];
+                const goalTarget = /*[[${goalTargetAmounts}]]*/ [];
+                const monthlyLabels = /*[[${monthlyLabels}]]*/ [];
+                const monthlyValues = /*[[${monthlyValues}]]*/ [];
+
+                const ctxBar = document.getElementById('goalsComparisonChart');
+                if (ctxBar && goalNames.length > 0) {
+                    new Chart(ctxBar, {
+                        type: 'bar',
+                        data: {
+                            labels: goalNames,
+                            datasets: [
+                                {
+                                    label: 'Ahorrado ($)',
+                                    data: goalCurrent,
+                                    backgroundColor: '#8e44ad',
+                                    borderRadius: 6
+                                },
+                                {
+                                    label: 'Objetivo ($)',
+                                    data: goalTarget,
+                                    backgroundColor: '#cbd5e1',
+                                    borderRadius: 6
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+
+                const ctxLine = document.getElementById('monthlySavingsChart');
+                if (ctxLine) {
+                    new Chart(ctxLine, {
+                        type: 'line',
+                        data: {
+                            labels: monthlyLabels.length > 0 ? monthlyLabels : ['Sin abonos aún'],
+                            datasets: [{
+                                label: 'Total Abonado en el Mes ($)',
+                                data: monthlyValues.length > 0 ? monthlyValues : [0],
+                                borderColor: '#16a34a',
+                                backgroundColor: 'rgba(22, 163, 74, 0.15)',
+                                fill: true,
+                                tension: 0.3,
+                                pointRadius: 5
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } },
+                            scales: { y: { beginAtZero: true } }
+                        }
+                    });
+                }
+            </script>
         </main-content>
     </div>
 </body>
