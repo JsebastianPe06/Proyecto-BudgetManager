@@ -80,7 +80,7 @@ public class SchedulerService {
     }
 
     // Se ejecuta cada 6 horas (00:00, 06:00, 12:00, 18:00)
-    @Scheduled(cron = "0 0 */6 * * *")
+    @Scheduled(cron = "0 * */6 * * *")
     public void backupBaseDeDatos() {
         try {
             Path dir = Paths.get(backupDir);

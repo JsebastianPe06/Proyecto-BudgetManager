@@ -22,8 +22,9 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Correo Electrónico</label>
-                    <input type="email" th:field="*{email}" class="form-control" placeholder="tu@correo.com">
+                    <input type="email" th:field="*{email}" id="emailInput" class="form-control" placeholder="tu@correo.com">
                     <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="form-error"></span>
+                    <span id="emailFeedback" class="form-error" style="display: none;"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Contraseña</label>
@@ -44,5 +45,35 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const emailInput = document.getElementById('emailInput');
+            const feedback = document.getElementById('emailFeedback');
+
+            if (emailInput && feedback) {
+                emailInput.addEventListener('blur', function() {
+                    const email = emailInput.value.trim();
+                    if (!email) {
+                        feedback.style.display = 'none';
+                        return;
+                    }
+                    fetch(`/auth/check-email?email=${encodeURIComponent(email)}`)
+                        .then(response => response.json())
+                        .then(exists => {
+                            if (exists) {
+                                feedback.textContent = 'Este correo ya está registrado.';
+                                feedback.style.display = 'block';
+                                emailInput.classList.add('is-invalid');
+                            } else {
+                                feedback.style.display = 'none';
+                                emailInput.classList.remove('is-invalid');
+                            }
+                        })
+                        .catch(err => console.error('Error al validar el correo:', err));
+                });
+            }
+        });
+    </script>
 </body>
 </html>

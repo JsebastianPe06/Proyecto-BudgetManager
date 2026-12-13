@@ -12,12 +12,12 @@ public interface CategoryRepository extends JpaRepository<CategoryEntity, Long> 
 
     /** Categorías que puede usar un usuario: las del sistema + las que él creó. */
     @Query("SELECT c FROM CategoryEntity c LEFT JOIN c.user u " +
-           "WHERE c.user IS NULL OR u.email = :email ORDER BY c.name")
+        "WHERE c.user IS NULL OR u.email = :email ORDER BY c.name")
     List<CategoryEntity> findAvailableFor(@Param("email") String email);
 
     /** Cuántas categorías disponibles para el usuario tienen ese nombre (0 o 1). */
     @Query("SELECT COUNT(c) FROM CategoryEntity c LEFT JOIN c.user u " +
-           "WHERE (c.user IS NULL OR u.email = :email) AND c.name = :name")
+        "WHERE (c.user IS NULL OR u.email = :email) AND c.name = :name")
     long countAvailableByName(@Param("email") String email, @Param("name") String name);
 
     /** Busca una categoría solo si la creó ese usuario (las del sistema no aparecen). */

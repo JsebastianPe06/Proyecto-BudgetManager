@@ -26,13 +26,18 @@
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 2rem 0;">
                     
                     <h3 style="margin-bottom: 0.5rem;">Seguridad</h3>
-                    <p class="text-muted mb-4" style="font-size: 0.875rem;">Para guardar cualquier cambio, debes ingresar tu contraseña actual.</p>
+                    <p class="text-muted mb-4" style="font-size: 0.875rem;">
+                        Para guardar cualquier cambio, debes ingresar tu contraseña actual. 
+                        <br>
+                        <a th:href="@{/auth/forgot-password}" style="font-weight: 500;">¿Olvidaste tu contraseña?</a>
+                    </p>
                     
                     <div class="form-group">
                         <label class="form-label">Contraseña Actual (Obligatoria)</label>
                         <input type="password" th:field="*{currentPassword}" class="form-control" required>
                         <span th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}" class="form-error"></span>
                     </div>
+                    
                     
                     <p class="text-muted mt-4 mb-4" style="font-size: 0.875rem;">Opcional: Llena estos campos solo si deseas cambiar tu contraseña.</p>
                     

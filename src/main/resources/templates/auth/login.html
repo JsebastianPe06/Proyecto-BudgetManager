@@ -11,6 +11,7 @@
             </div>
 
             <div th:if="${param.registered}" class="alert alert-success">Cuenta creada. Ya puedes iniciar sesión.</div>
+            <div th:if="${param.resetSuccess}" class="alert alert-success">Contraseña actualizada. Inicia sesión con tu nueva contraseña.</div>
             <div th:if="${param.error}" class="alert alert-danger">Credenciales inválidas o cuenta bloqueada.</div>
             <div th:if="${param.logout}" class="alert alert-info">Has cerrado sesión exitosamente.</div>
             <div th:if="${param.emailChanged}" class="alert alert-info">Correo actualizado. Inicia sesión nuevamente.</div>
@@ -25,6 +26,10 @@
                 <div class="form-group">
                     <label class="form-label">Contraseña</label>
                     <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+
+                <div style="text-align: right; margin-bottom: 1rem;">
+                    <a th:href="@{/auth/forgot-password}" style="font-size: 0.875rem;">¿Olvidaste tu contraseña?</a>
                 </div>
                 
                 <button type="submit" class="btn btn-primary" style="width: 100%;">Ingresar</button>
