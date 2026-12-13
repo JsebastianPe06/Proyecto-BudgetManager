@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gestión de Usuarios')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: layout('Gestión de Usuarios', ~{::main-content})}">
+        <main-content>
+            <div th:if="${param.unlocked}" class="alert alert-success">Usuario desbloqueado.</div>
+            <div th:if="${param.roleChanged}" class="alert alert-success">Rol actualizado.</div>
+            <div class="card" style="padding: 0;">
+                <div class="table-wrapper" style="border: none;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Email</th>
+                                <th>Nombre</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="u : ${users}">
+                                <td th:text="${u.email}"></td>
+                                <td th:text="${u.fullName}"></td>
+                                <td>
+                                    <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" style="display:inline;">
+                                        <input th:replace="~{fragments/layout :: csrf}"/>
+                                        <select name="role" onchange="this.form.submit()" class="form-control" style="width: auto; display: inline-block;">
+                                            <option value="USER" th:selected="${u.role == 'USER'}">USER</option>
+                                            <option value="ADMIN" th:selected="${u.role == 'ADMIN'}">ADMIN</option>
+                                        </select>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span th:if="${u.lockedUntil != null && u.lockedUntil.isAfter(T(java.time.LocalDateTime).now())}" class="badge badge-danger">Bloqueado</span>
+                                    <span th:unless="${u.lockedUntil != null && u.lockedUntil.isAfter(T(java.time.LocalDateTime).now())}" class="badge badge-success">Activo</span>
+                                </td>
+                                <td>
+                                    <form th:if="${u.lockedUntil != null}" th:action="@{/admin/users/{id}/unlock(id=${u.id})}" method="post" style="display:inline;">
+                                        <input th:replace="~{fragments/layout :: csrf}"/>
+                                        <button type="submit" class="btn btn-sm btn-primary">Desbloquear</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main-content>
+    </div>
+</body>
+</html>

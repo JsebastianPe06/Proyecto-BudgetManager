@@ -4,10 +4,27 @@
 <body>
     <div th:replace="~{fragments/layout :: layout('Panel de Administración', ~{::main-content})}">
         <main-content>
-            <div class="card">
-                <h2>Opciones de Administrador</h2>
-                <p class="text-muted mb-4">Desde aquí puedes gestionar la configuración global del sistema.</p>
-                <a th:href="@{/admin/parameters}" class="btn btn-primary">Configurar Parámetros del Sistema</a>
+            <div class="grid grid-cols-2">
+                <!-- Tarjeta: Parámetros -->
+                <div class="card">
+                    <h3>Parámetros del Sistema</h3>
+                    <p class="text-muted mb-4">Gestiona la configuración global (moneda, notificaciones).</p>
+                    <a th:href="@{/admin/parameters}" class="btn btn-primary">Configurar Parámetros</a>
+                </div>
+
+                <!-- Tarjeta: Usuarios -->
+                <div class="card">
+                    <h3>Gestión de Usuarios</h3>
+                    <p class="text-muted mb-4">Lista usuarios, desbloquea cuentas y cambia roles.</p>
+                    <a th:href="@{/admin/users}" class="btn btn-primary">Gestionar Usuarios</a>
+                </div>
+
+                <!-- Tarjeta: Correos Simulados -->
+                <div class="card">
+                    <h3>Correos Simulados</h3>
+                    <p class="text-muted mb-4">Bandeja de entrada de los correos generados por el sistema.</p>
+                    <a th:href="@{/admin/simulated-emails}" class="btn btn-primary">Ver Correos</a>
+                </div>
             </div>
         </main-content>
     </div>

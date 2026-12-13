@@ -25,7 +25,6 @@
             <span>BudgetManager</span>
         </div>
         <nav class="sidebar-nav">
-            <!-- Enlaces con data-path para que JS identifique la ruta -->
             <a th:href="@{/dashboard}" class="nav-item" data-path="/dashboard">Dashboard</a>
             <a th:href="@{/budget}" class="nav-item" data-path="/budget">Presupuesto</a>
             <a th:href="@{/categories}" class="nav-item" data-path="/categories">Categorías</a>
@@ -37,6 +36,8 @@
                 <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; padding-left: 1rem; text-transform: uppercase;">Admin</span>
                 <a th:href="@{/admin}" class="nav-item mt-2" data-path="/admin">Panel</a>
                 <a th:href="@{/admin/parameters}" class="nav-item" data-path="/admin/parameters">Parámetros</a>
+                <a th:href="@{/admin/users}" class="nav-item" data-path="/admin/users">Usuarios</a>
+                <a th:href="@{/admin/simulated-emails}" class="nav-item" data-path="/admin/simulated-emails">Correos Simulados</a>
             </div>
 
             <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">

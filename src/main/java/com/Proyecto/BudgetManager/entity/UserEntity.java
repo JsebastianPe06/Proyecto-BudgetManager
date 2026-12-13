@@ -19,4 +19,8 @@ public class UserEntity {
     @Column(nullable = false, length=16) private String role; // "USER" | "ADMIN"
     private LocalDateTime lockedUntil;
     @Column(nullable = false) private int failedAttempts;
+    @Column(name = "reset_token")
+    private String resetToken;
+    @Column(name = "reset_token_expiry")
+    private LocalDateTime resetTokenExpiry;
 }

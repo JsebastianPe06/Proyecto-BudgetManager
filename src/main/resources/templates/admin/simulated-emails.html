@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Correos Simulados')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: layout('Bandeja de Correos Simulados', ~{::main-content})}">
+        <main-content>
+            <div class="card" style="padding: 0;">
+                <div class="table-wrapper" style="border: none;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Para</th>
+                                <th>Asunto</th>
+                                <th>Cuerpo</th>
+                                <th>Enviado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="email : ${emails}">
+                                <td th:text="${email.to}"></td>
+                                <td th:text="${email.subject}"></td>
+                                <td th:text="${email.body}"></td>
+                                <td th:text="${email.sentAt}"></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(emails)}">
+                                <td colspan="4" class="text-center text-muted" style="padding: 2rem;">No se han enviado correos simulados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main-content>
+    </div>
+</body>
+</html>
