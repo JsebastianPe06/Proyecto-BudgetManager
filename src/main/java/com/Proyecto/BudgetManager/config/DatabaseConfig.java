@@ -22,7 +22,7 @@ public class DatabaseConfig {
     @Bean
     @Primary
     public DataSource dataSource(@Value("${spring.datasource.url}") String url,
-                                 @Value("${app.backup.dir:./backups}") String backupDir) {
+                                @Value("${app.backup.dir:./backups}") String backupDir) {
         try {
             Path archivoBd = Paths.get(url.replace("jdbc:sqlite:", ""));
             if (archivoBd.getParent() != null) {

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tokens de Recuperación')}"></head>
+<body>
+    <div th:replace="~{fragments/layout :: layout('Tokens de Recuperación', ~{::main-content})}">
+        <main-content>
+            <div class="card" style="padding: 0;">
+                <div class="table-wrapper" style="border: none;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Para</th>
+                                <th>Token (Cuerpo)</th>
+                                <th>Enviado</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="email : ${emails}">
+                                <td th:text="${email.to}"></td>
+                                <td th:text="${email.body.replace('Para restablecer tu contraseña, usa el token: ', '')}" id="token-${email.sentAt}"></td>
+                                <td th:text="${email.sentAt}"></td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" 
+                                            th:attr="onclick='copiarAlPortapapeles(\'' + ${email.body.replace('Para restablecer tu contraseña, usa el token: ', '')} + '\')'">
+                                        Copiar Token
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(emails)}">
+                                <td colspan="4" class="text-center text-muted" style="padding: 2rem;">No hay tokens generados.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main-content>
+    </div>
+
+    <script>
+        function copiarAlPortapapeles(texto) {
+            navigator.clipboard.writeText(texto).then(() => {
+                alert('¡Token copiado al portapapeles!');
+            }).catch(err => {
+                console.error('Error al copiar: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
