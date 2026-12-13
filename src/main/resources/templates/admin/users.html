@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Gestión de Usuarios')}"></head>
 <body>
     <div th:replace="~{fragments/layout :: layout('Gestión de Usuarios', ~{::main-content})}">
         <main-content>
-            <div th:if="${param.unlocked}" class="alert alert-success">Usuario desbloqueado.</div>
-            <div th:if="${param.roleChanged}" class="alert alert-success">Rol actualizado.</div>
+            <!-- Mensajes de éxito y error -->
+            <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            
             <div class="card" style="padding: 0;">
                 <div class="table-wrapper" style="border: none;">
                     <table class="table">
@@ -20,10 +22,16 @@
                         </thead>
                         <tbody>
                             <tr th:each="u : ${users}">
+                                <!-- Columna Email -->
                                 <td th:text="${u.email}"></td>
+                                
+                                <!-- Columna Nombre -->
                                 <td th:text="${u.fullName}"></td>
+                                
+                                <!-- Columna Rol -->
                                 <td>
-                                    <form th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" style="display:inline;">
+                                    <span th:if="${u.email == #authentication.name}" th:text="${u.role}" class="badge badge-info"></span>
+                                    <form th:if="${u.email != #authentication.name}" th:action="@{/admin/users/{id}/role(id=${u.id})}" method="post" style="display:inline;">
                                         <input th:replace="~{fragments/layout :: csrf}"/>
                                         <select name="role" onchange="this.form.submit()" class="form-control" style="width: auto; display: inline-block;">
                                             <option value="USER" th:selected="${u.role == 'USER'}">USER</option>
@@ -31,15 +39,28 @@
                                         </select>
                                     </form>
                                 </td>
+                                
+                                <!-- Columna Estado -->
                                 <td>
                                     <span th:if="${u.lockedUntil != null && u.lockedUntil.isAfter(T(java.time.LocalDateTime).now())}" class="badge badge-danger">Bloqueado</span>
                                     <span th:unless="${u.lockedUntil != null && u.lockedUntil.isAfter(T(java.time.LocalDateTime).now())}" class="badge badge-success">Activo</span>
                                 </td>
+                                
+                                <!-- Columna Acciones -->
                                 <td>
-                                    <form th:if="${u.lockedUntil != null}" th:action="@{/admin/users/{id}/unlock(id=${u.id})}" method="post" style="display:inline;">
-                                        <input th:replace="~{fragments/layout :: csrf}"/>
-                                        <button type="submit" class="btn btn-sm btn-primary">Desbloquear</button>
-                                    </form>
+                                    <div class="flex gap-2">
+                                        <form th:if="${u.lockedUntil != null}" th:action="@{/admin/users/{id}/unlock(id=${u.id})}" method="post">
+                                            <input th:replace="~{fragments/layout :: csrf}"/>
+                                            <button type="submit" class="btn btn-sm btn-primary">Desbloquear</button>
+                                        </form>
+                                        <form th:if="${u.email != #authentication.name}" 
+                                            th:action="@{/admin/users/{id}/delete(id=${u.id})}" 
+                                            method="post" 
+                                            onsubmit="return confirm('¿Estás seguro de eliminar al usuario ' + '${u.email}' + '? Esta acción no se puede deshacer.');">
+                                            <input th:replace="~{fragments/layout :: csrf}"/>
+                                            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>

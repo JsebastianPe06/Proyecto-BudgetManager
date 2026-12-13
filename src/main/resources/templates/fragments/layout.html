@@ -35,7 +35,7 @@
             <div sec:authorize="hasRole('ADMIN')" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
                 <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; padding-left: 1rem; text-transform: uppercase;">Admin</span>
                 <a th:href="@{/admin}" class="nav-item mt-2" data-path="/admin">Panel</a>
-                <a th:href="@{/admin/parameters}" class="nav-item" data-path="/admin/parameters">Parámetros</a>
+                <a th:href="@{/admin/history}" class="nav-item" data-path="/admin/history">Historial</a>
                 <a th:href="@{/admin/users}" class="nav-item" data-path="/admin/users">Usuarios</a>
                 <a th:href="@{/admin/simulated-emails}" class="nav-item" data-path="/admin/simulated-emails">Correos Simulados</a>
             </div>

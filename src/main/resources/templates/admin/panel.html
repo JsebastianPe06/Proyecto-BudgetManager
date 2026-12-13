@@ -5,25 +5,20 @@
     <div th:replace="~{fragments/layout :: layout('Panel de Administración', ~{::main-content})}">
         <main-content>
             <div class="grid grid-cols-2">
-                <!-- Tarjeta: Parámetros -->
-                <div class="card">
-                    <h3>Parámetros del Sistema</h3>
-                    <p class="text-muted mb-4">Gestiona la configuración global (moneda, notificaciones).</p>
-                    <a th:href="@{/admin/parameters}" class="btn btn-primary">Configurar Parámetros</a>
-                </div>
-
-                <!-- Tarjeta: Usuarios -->
                 <div class="card">
                     <h3>Gestión de Usuarios</h3>
-                    <p class="text-muted mb-4">Lista usuarios, desbloquea cuentas y cambia roles.</p>
-                    <a th:href="@{/admin/users}" class="btn btn-primary">Gestionar Usuarios</a>
+                    <p class="text-muted mb-4">Lista, desbloquea, cambia roles o elimina usuarios.</p>
+                    <a th:href="@{/admin/users}" class="btn btn-primary">Ir a Usuarios</a>
                 </div>
-
-                <!-- Tarjeta: Correos Simulados -->
                 <div class="card">
-                    <h3>Correos Simulados</h3>
-                    <p class="text-muted mb-4">Bandeja de entrada de los correos generados por el sistema.</p>
-                    <a th:href="@{/admin/simulated-emails}" class="btn btn-primary">Ver Correos</a>
+                    <h3>Historial de Acciones</h3>
+                    <p class="text-muted mb-4">Audita los movimientos realizados por los administradores.</p>
+                    <a th:href="@{/admin/history}" class="btn btn-primary">Ver Historial</a>
+                </div>
+                <div class="card">
+                    <h3>Tokens de Recuperación</h3>
+                    <p class="text-muted mb-4">Consulta y copia los tokens de recuperación generados.</p>
+                    <a th:href="@{/admin/simulated-emails}" class="btn btn-primary">Ver Tokens</a>
                 </div>
             </div>
         </main-content>
