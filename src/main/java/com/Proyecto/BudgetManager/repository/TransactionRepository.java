@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 public interface TransactionRepository extends JpaRepository<TransactionEntity, Long> {
 
@@ -55,4 +56,6 @@ public interface TransactionRepository extends JpaRepository<TransactionEntity, 
             @Param("email") String email,
             @Param("startDate") String startDate,
             @Param("endDate") String endDate);
+    
+    Optional<TransactionEntity> findByIdAndUserEmail(Long id,String email);
 }

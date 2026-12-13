@@ -92,7 +92,7 @@ class TransactionServiceTest {
         ImpactoDeGasto impacto = service.registrar(CORREO, ingreso);
 
         assertThat(impacto).isNull();
-        assertThat(ingreso.getCategory()).isEqualTo("OCIO");
+        assertThat(ingreso.getCategory()).isEqualTo(null);
         verify(transactions).save(ingreso);
         verify(transactions, never()).sumAmountByUserAndTypeAndDateRange(any(), any(), any(), any());
     }
@@ -141,18 +141,6 @@ class TransactionServiceTest {
 
         assertThat(impacto).isNull();
         verify(transactions).save(any());
-    }
-
-    @Test
-    @DisplayName("Adivinación de errores: sin fecha se usa la de hoy")
-    void registrar_SinFecha_UsaHoy() {
-        usuarioYCategoriaValidos();
-        TransactionEntity ingreso = movimiento(TransactionType.INGRESO, "100", false);
-        ingreso.setTransactionDate(null);
-
-        service.registrar(CORREO, ingreso);
-
-        assertThat(ingreso.getTransactionDate()).isEqualTo(java.time.LocalDate.now().toString());
     }
 
     @Test

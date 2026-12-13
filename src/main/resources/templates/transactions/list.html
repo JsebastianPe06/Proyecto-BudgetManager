@@ -29,6 +29,7 @@
                                 <th>Monto</th>
                                 <th>Estado</th>
                                 <th>Reflexión</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -39,7 +40,7 @@
                                         th:classappend="${tx.type.toString() == 'INGRESO' ? 'badge-success' : 'badge-info'}"
                                         th:text="${tx.type}"></span>
                                 </td>
-                                <td th:text="${tx.category}"></td>
+                                <td th:text="${tx.category != null ? tx.category : '-'}"></td>
                                 <td style="font-weight: 600;" 
                                     th:classappend="${tx.type.toString() == 'INGRESO' ? 'text-success' : 'text-danger'}"
                                     th:text="'$' + ${tx.amount}"></td>
@@ -53,6 +54,22 @@
                                         <p style="font-size: 0.75rem; margin-top: 0.5rem; color: var(--text-muted);" th:text="${tx.reflectionNote}"></p>
                                     </details>
                                     <span th:if="${tx.reflectionNote == null || tx.reflectionNote.isEmpty()}" class="text-muted" style="font-size: 0.75rem;">-</span>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+
+                                    <a th:href="@{/transactions/{id}/edit(id=${tx.id})}"class="btn btn-sm btn-outline">
+                                    Editar</a>
+
+                                    <form th:action="@{/transactions/{id}/delete(id=${tx.id})}"
+                                    method="post"
+                                    onsubmit="return confirm('¿Estás seguro de que deseas eliminar esta transacción?');">
+
+                                    <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+
+                                    </form>
+
+                                    </div>
                                 </td>
                             </tr>
                             <tr th:if="${transactions == null or #lists.isEmpty(transactions)}">

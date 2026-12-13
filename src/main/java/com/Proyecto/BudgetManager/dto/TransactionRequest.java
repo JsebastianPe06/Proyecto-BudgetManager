@@ -16,9 +16,7 @@ public record TransactionRequest(
     @NotNull(message = "El monto es obligatorio")
     @DecimalMin(value = "0.01", message = "El monto debe ser mayor a cero")
     BigDecimal amount,
-    @NotBlank(message = "La categoría es obligatoria")
     String category,
-    @NotNull(message = "La prioridad es obligatoria")
     Priority priority,
     @NotNull(message = "La fecha es obligatoria")
     @DateTimeFormat(pattern = "yyyy-MM-dd")

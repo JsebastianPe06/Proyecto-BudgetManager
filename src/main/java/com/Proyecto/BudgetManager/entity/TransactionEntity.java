@@ -22,9 +22,7 @@ public class TransactionEntity {
     private TransactionType type;   // INGRESO | GASTO
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;
-    @Column(nullable = false)
     private String category;        // nombre de la categoría (tabla categories): NECESIDADES, OCIO... o una del usuario
-    @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private Priority priority;      // ALTA | MEDIA | BAJA
     @Column(nullable = false)
